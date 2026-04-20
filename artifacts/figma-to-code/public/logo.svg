@@ -1,0 +1,14 @@
+<svg width="200" height="40" viewBox="0 0 200 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M10 20L20 10L30 20L20 30L10 20Z" fill="#8B5CF6"/>
+  <path d="M15 20L20 15L25 20L20 25L15 20Z" fill="#A78BFA"/>
+  <text x="40" y="26" font-family="Arial, sans-serif" font-weight="bold" font-size="20" fill="#FFFFFF">DesignAI</text>
+  <defs>
+    <filter id="glow" x="0" y="0" width="40" height="40" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+  <g filter="url(#glow)">
+    <path d="M10 20L20 10L30 20L20 30L10 20Z" fill="#8B5CF6"/>
+  </g>
+</svg>

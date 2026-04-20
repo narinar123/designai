@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Figma to Code AI"
+version = "1.0.0"
+id = "artifacts/figma-to-code"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19711
+
+[services.development]
+run = "pnpm --filter @workspace/figma-to-code run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/figma-to-code", "run", "build" ]
+publicDir = "artifacts/figma-to-code/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19711"
+BASE_PATH = "/"

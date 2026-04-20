@@ -1,22 +1,33 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Figma to Code AI Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: projects
+    description: Project operations
+  - name: exports
+    description: Code export operations
+  - name: ai
+    description: AI code generation operations
+  - name: templates
+    description: Template operations
+  - name: deployments
+    description: Deployment operations
+  - name: activity
+    description: Activity feed operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +35,259 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List all projects
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a new project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectBody"
+      responses:
+        "201":
+          description: Created project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get a project by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          description: Not found
+    put:
+      operationId: updateProject
+      tags: [projects]
+      summary: Update a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProjectBody"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+    delete:
+      operationId: deleteProject
+      tags: [projects]
+      summary: Delete a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{id}/exports:
+    get:
+      operationId: listExports
+      tags: [exports]
+      summary: List exports for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of exports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Export"
+    post:
+      operationId: createExport
+      tags: [exports]
+      summary: Generate code export for a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExportBody"
+      responses:
+        "201":
+          description: Export created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Export"
+
+  /ai/generate:
+    post:
+      operationId: generateCode
+      tags: [ai]
+      summary: Generate code from Figma URL or prompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateCodeBody"
+      responses:
+        "200":
+          description: Generated code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeneratedCode"
+
+  /templates:
+    get:
+      operationId: listTemplates
+      tags: [templates]
+      summary: List available templates
+      responses:
+        "200":
+          description: List of templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Template"
+
+  /deployments:
+    get:
+      operationId: listDeployments
+      tags: [deployments]
+      summary: List deployments
+      parameters:
+        - name: projectId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of deployments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Deployment"
+    post:
+      operationId: createDeployment
+      tags: [deployments]
+      summary: Deploy a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDeploymentBody"
+      responses:
+        "201":
+          description: Deployment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deployment"
+
+  /activity:
+    get:
+      operationId: listActivity
+      tags: [activity]
+      summary: Get recent activity feed
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Activity items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [projects]
+      summary: Get dashboard stats for a user
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +295,221 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        figmaUrl:
+          type: string
+          nullable: true
+        thumbnailUrl:
+          type: string
+          nullable: true
+        framework:
+          type: string
+          enum: [react, html, vue, nextjs]
+        status:
+          type: string
+          enum: [draft, processing, ready, deployed]
+        lastExportedAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, userId, name, framework, status, createdAt, updatedAt]
+
+    CreateProjectBody:
+      type: object
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        figmaUrl:
+          type: string
+        framework:
+          type: string
+          enum: [react, html, vue, nextjs]
+      required: [userId, name, framework]
+
+    UpdateProjectBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        figmaUrl:
+          type: string
+        framework:
+          type: string
+          enum: [react, html, vue, nextjs]
+        status:
+          type: string
+          enum: [draft, processing, ready, deployed]
+        thumbnailUrl:
+          type: string
+
+    Export:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        framework:
+          type: string
+          enum: [react, html, vue, nextjs]
+        code:
+          type: string
+        cssCode:
+          type: string
+          nullable: true
+        prompt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required: [id, projectId, framework, code, createdAt]
+
+    CreateExportBody:
+      type: object
+      properties:
+        framework:
+          type: string
+          enum: [react, html, vue, nextjs]
+        prompt:
+          type: string
+      required: [framework]
+
+    GenerateCodeBody:
+      type: object
+      properties:
+        figmaUrl:
+          type: string
+        prompt:
+          type: string
+        framework:
+          type: string
+          enum: [react, html, vue, nextjs]
+        projectId:
+          type: integer
+      required: [framework]
+
+    GeneratedCode:
+      type: object
+      properties:
+        code:
+          type: string
+        cssCode:
+          type: string
+          nullable: true
+        explanation:
+          type: string
+          nullable: true
+        framework:
+          type: string
+      required: [code, framework]
+
+    Template:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        thumbnailUrl:
+          type: string
+          nullable: true
+        framework:
+          type: string
+          enum: [react, html, vue, nextjs]
+        category:
+          type: string
+        code:
+          type: string
+        cssCode:
+          type: string
+          nullable: true
+        featured:
+          type: boolean
+      required: [id, name, description, framework, category, code, featured]
+
+    Deployment:
+      type: object
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        url:
+          type: string
+        status:
+          type: string
+          enum: [pending, building, live, failed]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, projectId, url, status, createdAt, updatedAt]
+
+    CreateDeploymentBody:
+      type: object
+      properties:
+        projectId:
+          type: integer
+      required: [projectId]
+
+    ActivityItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        type:
+          type: string
+          enum: [project_created, export_generated, project_deployed, template_used]
+        projectId:
+          type: integer
+          nullable: true
+        projectName:
+          type: string
+          nullable: true
+        description:
+          type: string
+        createdAt:
+          type: string
+      required: [id, userId, type, description, createdAt]
+
+    DashboardStats:
+      type: object
+      properties:
+        totalProjects:
+          type: integer
+        totalExports:
+          type: integer
+        totalDeployments:
+          type: integer
+        projectsByFramework:
+          type: object
+          additionalProperties:
+            type: integer
+        recentExports:
+          type: integer
+      required: [totalProjects, totalExports, totalDeployments, projectsByFramework, recentExports]
