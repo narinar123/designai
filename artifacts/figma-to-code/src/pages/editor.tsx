@@ -16,6 +16,7 @@ import {
   useCreateDeployment,
   useListDeployments,
   getListDeploymentsQueryKey,
+  getListActivityQueryKey,
   GenerateCodeBodyFramework,
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
@@ -106,6 +107,7 @@ export default function Editor({ params }: { params: { id: string } }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: getListExportsQueryKey(projectId) }),
         queryClient.invalidateQueries({ queryKey: getGetProjectQueryKey(projectId) }),
+        queryClient.invalidateQueries({ queryKey: getListActivityQueryKey() }),
       ]);
 
       toast({ title: "Code generated!", description: "Your UI is ready in the editor." });
@@ -124,8 +126,15 @@ export default function Editor({ params }: { params: { id: string } }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: getListDeploymentsQueryKey({ projectId }) }),
         queryClient.invalidateQueries({ queryKey: getGetProjectQueryKey(projectId) }),
+        queryClient.invalidateQueries({ queryKey: getListActivityQueryKey() }),
       ]);
-      toast({ title: "Deployed!", description: "Your site will be live in a moment." });
+      toast({ title: "Deploying!", description: "Your site will be live in a few seconds." });
+      setTimeout(async () => {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: getListDeploymentsQueryKey({ projectId }) }),
+          queryClient.invalidateQueries({ queryKey: getGetProjectQueryKey(projectId) }),
+        ]);
+      }, 4000);
     } catch {
       toast({ title: "Deployment failed", description: "Something went wrong.", variant: "destructive" });
     }

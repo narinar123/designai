@@ -1,8 +1,9 @@
 import { Router } from "express";
+import { getAuth } from "@clerk/express";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { db } from "@workspace/db";
 import { projectsTable, exportsTable, activityTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { GenerateCodeBody } from "@workspace/api-zod";
 import { requireAuth } from "../../middlewares/requireAuth";
 const router = Router();
@@ -57,10 +58,11 @@ Always return ONLY the code, no explanations, no markdown fences.`;
       .trim();
 
     if (projectId) {
+      const { userId } = getAuth(req);
       const [project] = await db
         .select()
         .from(projectsTable)
-        .where(eq(projectsTable.id, projectId));
+        .where(and(eq(projectsTable.id, projectId), eq(projectsTable.userId, userId!)));
 
       if (project) {
         await db.insert(exportsTable).values({

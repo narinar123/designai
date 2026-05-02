@@ -98,6 +98,7 @@ export default function Dashboard() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: getListProjectsQueryKey({ userId: user?.id }) }),
         queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey({ userId: user?.id }) }),
+        queryClient.invalidateQueries({ queryKey: getListActivityQueryKey({ userId: user?.id }) }),
       ]);
       toast({ title: "Project deleted", description: `"${projectName}" was removed.` });
     } catch {

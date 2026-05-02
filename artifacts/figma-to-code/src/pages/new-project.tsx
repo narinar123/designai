@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useState, useEffect } from "react";
+import { Link, useLocation, useSearch } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -26,11 +26,12 @@ import {
 import {
   useCreateProject,
   useGenerateCode,
+  useListTemplates,
   CreateProjectBodyFramework,
   GenerateCodeBodyFramework,
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Figma, FileCode2, Sparkles, Loader2 } from "lucide-react";
+import { ArrowLeft, Figma, FileCode2, Sparkles, Loader2, LayoutTemplate } from "lucide-react";
 import { useUser } from "@clerk/react";
 
 const formSchema = z
@@ -53,9 +54,17 @@ const formSchema = z
 
 export default function NewProject() {
   const [, setLocation] = useLocation();
+  const search = useSearch();
   const { toast } = useToast();
   const { user } = useUser();
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const params = new URLSearchParams(search);
+  const templateId = params.get("template") ? parseInt(params.get("template")!) : undefined;
+
+  const { data: templates } = useListTemplates({
+    query: { enabled: !!templateId },
+  });
 
   const createProject = useCreateProject();
   const generateCode = useGenerateCode();
@@ -70,6 +79,20 @@ export default function NewProject() {
       framework: "react",
     },
   });
+
+  useEffect(() => {
+    if (templateId && templates) {
+      const template = templates.find((t) => t.id === templateId);
+      if (template) {
+        form.setValue("name", template.name);
+        form.setValue("prompt", `Build a UI component similar to: ${template.description}. Style: modern, clean, with Tailwind CSS. Match the "${template.category}" category look and feel.`);
+        form.setValue("framework", (template.framework as "react" | "html" | "vue" | "nextjs") || "react");
+        if (template.description) {
+          form.setValue("description", template.description);
+        }
+      }
+    }
+  }, [templateId, templates, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user?.id) return;
@@ -120,6 +143,8 @@ export default function NewProject() {
     }
   }
 
+  const selectedTemplate = templateId && templates ? templates.find((t) => t.id === templateId) : undefined;
+
   return (
     <div className="min-h-screen bg-[#0a0a0f] flex flex-col">
       <header className="h-16 flex items-center px-6 border-b border-white/10 shrink-0 bg-zinc-950/50 backdrop-blur-md">
@@ -141,6 +166,16 @@ export default function NewProject() {
             <h1 className="text-3xl font-bold text-white mb-2">Create New Project</h1>
             <p className="text-zinc-400">Import a Figma design or describe what you want to build.</p>
           </div>
+
+          {selectedTemplate && (
+            <div className="mb-6 flex items-center gap-3 px-4 py-3 rounded-xl bg-primary/10 border border-primary/20">
+              <LayoutTemplate className="h-5 w-5 text-primary shrink-0" />
+              <div>
+                <p className="text-sm font-medium text-white">Starting from template: <span className="text-primary">{selectedTemplate.name}</span></p>
+                <p className="text-xs text-zinc-400">Form pre-filled — customize as needed.</p>
+              </div>
+            </div>
+          )}
 
           <Card className="bg-zinc-900/50 border-white/10 shadow-2xl">
             <Form {...form}>
@@ -188,7 +223,7 @@ export default function NewProject() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel className="text-zinc-300">Target Framework *</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl>
                             <SelectTrigger className="bg-zinc-950 border-white/10 text-white focus:ring-primary/50">
                               <SelectValue placeholder="Select a framework" />
