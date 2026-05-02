@@ -12,10 +12,9 @@ export default function Templates() {
   const { isSignedIn } = useAuth();
   const [activeCategory, setActiveCategory] = useState("all");
   
-  const { data: templates, isLoading } = useListTemplates(
-    undefined,
-    { query: { queryKey: getListTemplatesQueryKey() } }
-  );
+  const { data: templates, isLoading } = useListTemplates({
+    query: { queryKey: getListTemplatesQueryKey() },
+  });
 
   const categories = ["all", "Landing", "Dashboard", "Marketing", "Forms", "Portfolio"];
 

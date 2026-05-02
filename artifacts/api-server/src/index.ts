@@ -15,11 +15,29 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-app.listen(port, (err) => {
+const server = app.listen(port, (err) => {
   if (err) {
     logger.error({ err }, "Error listening on port");
     process.exit(1);
   }
-
   logger.info({ port }, "Server listening");
 });
+
+function shutdown(signal: string) {
+  logger.info({ signal }, "Shutdown signal received");
+  server.close((err) => {
+    if (err) {
+      logger.error({ err }, "Error during server shutdown");
+      process.exit(1);
+    }
+    logger.info("Server closed gracefully");
+    process.exit(0);
+  });
+  setTimeout(() => {
+    logger.warn("Forced shutdown after timeout");
+    process.exit(1);
+  }, 10_000).unref();
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));

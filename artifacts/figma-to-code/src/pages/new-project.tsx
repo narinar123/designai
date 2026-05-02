@@ -1,36 +1,61 @@
 import { useState } from "react";
-import { useAuth } from "@clerk/react";
 import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCreateProject, useGenerateCode, CreateProjectBodyFramework, GenerateCodeBodyFramework } from "@workspace/api-client-react";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  useCreateProject,
+  useGenerateCode,
+  CreateProjectBodyFramework,
+  GenerateCodeBodyFramework,
+} from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Figma, FileCode2, Sparkles, Loader2 } from "lucide-react";
 import { useUser } from "@clerk/react";
 
-const formSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters."),
-  description: z.string().optional(),
-  figmaUrl: z.string().url("Must be a valid URL.").optional().or(z.literal('')),
-  prompt: z.string().optional(),
-  framework: z.enum(["react", "html", "vue", "nextjs"] as const),
-}).refine(data => data.figmaUrl || data.prompt, {
-  message: "Either Figma URL or Prompt is required",
-  path: ["figmaUrl"],
-});
+const formSchema = z
+  .object({
+    name: z.string().min(2, "Name must be at least 2 characters.").max(100),
+    description: z.string().max(500).optional(),
+    figmaUrl: z
+      .string()
+      .url("Must be a valid URL.")
+      .max(500)
+      .optional()
+      .or(z.literal("")),
+    prompt: z.string().max(2000).optional(),
+    framework: z.enum(["react", "html", "vue", "nextjs"] as const),
+  })
+  .refine((data) => data.figmaUrl || data.prompt, {
+    message: "Either a Figma URL or a Prompt is required",
+    path: ["figmaUrl"],
+  });
 
 export default function NewProject() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { user } = useUser();
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const createProject = useCreateProject();
   const generateCode = useGenerateCode();
@@ -48,11 +73,10 @@ export default function NewProject() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!user?.id) return;
-    
+
     try {
-      setIsGenerating(true);
-      
-      // 1. Create the project record
+      setIsSubmitting(true);
+
       const project = await createProject.mutateAsync({
         data: {
           userId: user.id,
@@ -60,43 +84,39 @@ export default function NewProject() {
           description: values.description,
           figmaUrl: values.figmaUrl || undefined,
           framework: values.framework as CreateProjectBodyFramework,
-        }
+        },
       });
 
-      // 2. Trigger generation if we have URL or prompt
       if (values.figmaUrl || values.prompt) {
-        toast({
-          title: "Project created",
-          description: "Starting AI generation process...",
-        });
-        
-        // We don't await this, we let it run and redirect the user
-        // The editor page will poll/listen for the export to finish
         generateCode.mutate({
           data: {
             projectId: project.id,
             framework: values.framework as GenerateCodeBodyFramework,
             figmaUrl: values.figmaUrl || undefined,
             prompt: values.prompt || undefined,
-          }
+          },
+        });
+
+        toast({
+          title: "Project created!",
+          description: "AI generation is starting — you'll see the code shortly.",
+        });
+      } else {
+        toast({
+          title: "Project created!",
+          description: "Open the editor to start generating code.",
         });
       }
 
-      toast({
-        title: "Success!",
-        description: "Project created successfully.",
-      });
-      
       setLocation(`/projects/${project.id}`);
-    } catch (error) {
-      console.error(error);
+    } catch {
       toast({
         variant: "destructive",
-        title: "Error",
+        title: "Something went wrong",
         description: "Failed to create project. Please try again.",
       });
     } finally {
-      setIsGenerating(false);
+      setIsSubmitting(false);
     }
   }
 
@@ -126,67 +146,68 @@ export default function NewProject() {
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)}>
                 <CardContent className="p-6 sm:p-8 space-y-6">
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem className="col-span-1 sm:col-span-2">
-                          <FormLabel className="text-zinc-300">Project Name *</FormLabel>
-                          <FormControl>
-                            <Input placeholder="e.g., Marketing Landing Page" className="bg-zinc-950 border-white/10 text-white focus-visible:ring-primary/50" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-zinc-300">Project Name *</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="e.g., Marketing Landing Page"
+                            className="bg-zinc-950 border-white/10 text-white focus-visible:ring-primary/50"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <FormField
-                      control={form.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem className="col-span-1 sm:col-span-2">
-                          <FormLabel className="text-zinc-300">Description</FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Briefly describe the purpose of this project..." 
-                              className="bg-zinc-950 border-white/10 text-white focus-visible:ring-primary/50 resize-none h-20" 
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-zinc-300">Description</FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Briefly describe the purpose of this project..."
+                            className="bg-zinc-950 border-white/10 text-white focus-visible:ring-primary/50 resize-none h-20"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <FormField
-                      control={form.control}
-                      name="framework"
-                      render={({ field }) => (
-                        <FormItem className="col-span-1 sm:col-span-2">
-                          <FormLabel className="text-zinc-300">Target Framework *</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                              <SelectTrigger className="bg-zinc-950 border-white/10 text-white focus:ring-primary/50">
-                                <SelectValue placeholder="Select a framework" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent className="bg-zinc-900 border-white/10 text-white">
-                              <SelectItem value="react">React + Tailwind</SelectItem>
-                              <SelectItem value="nextjs">Next.js</SelectItem>
-                              <SelectItem value="vue">Vue.js</SelectItem>
-                              <SelectItem value="html">Vanilla HTML/CSS</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormDescription className="text-zinc-500">
-                            The framework the AI will generate code for.
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="framework"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-zinc-300">Target Framework *</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger className="bg-zinc-950 border-white/10 text-white focus:ring-primary/50">
+                              <SelectValue placeholder="Select a framework" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="bg-zinc-900 border-white/10 text-white">
+                            <SelectItem value="react">React + Tailwind</SelectItem>
+                            <SelectItem value="nextjs">Next.js</SelectItem>
+                            <SelectItem value="vue">Vue.js</SelectItem>
+                            <SelectItem value="html">Vanilla HTML/CSS</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription className="text-zinc-500">
+                          The framework the AI will generate code for.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
                   <div className="relative py-4">
                     <div className="absolute inset-0 flex items-center">
@@ -197,63 +218,65 @@ export default function NewProject() {
                     </div>
                   </div>
 
-                  <div className="space-y-6">
-                    <FormField
-                      control={form.control}
-                      name="figmaUrl"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-zinc-300 flex items-center gap-2">
-                            <Figma className="h-4 w-4" /> Figma URL
-                          </FormLabel>
-                          <FormControl>
-                            <Input placeholder="https://www.figma.com/file/..." className="bg-zinc-950 border-white/10 text-white focus-visible:ring-primary/50" {...field} />
-                          </FormControl>
-                          <FormDescription className="text-zinc-500">
-                            Link to the specific frame or component you want to convert.
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <FormField
+                    control={form.control}
+                    name="figmaUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-zinc-300 flex items-center gap-2">
+                          <Figma className="h-4 w-4" /> Figma URL
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="https://www.figma.com/file/..."
+                            className="bg-zinc-950 border-white/10 text-white focus-visible:ring-primary/50"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription className="text-zinc-500">
+                          Link to the frame or component you want to convert.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    <div className="text-center text-xs font-medium text-zinc-600 uppercase">AND / OR</div>
+                  <div className="text-center text-xs font-medium text-zinc-600 uppercase">AND / OR</div>
 
-                    <FormField
-                      control={form.control}
-                      name="prompt"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-zinc-300 flex items-center gap-2">
-                            <Sparkles className="h-4 w-4" /> Text Prompt
-                          </FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Describe the UI you want to build in detail... e.g. A pricing section with 3 tiers, dark theme, glowing borders on the pro tier." 
-                              className="bg-zinc-950 border-white/10 text-white focus-visible:ring-primary/50 h-32 resize-none" 
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormDescription className="text-zinc-500">
-                            Provide context or instructions for the AI if not using Figma.
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
+                  <FormField
+                    control={form.control}
+                    name="prompt"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-zinc-300 flex items-center gap-2">
+                          <Sparkles className="h-4 w-4" /> Text Prompt
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            placeholder="Describe the UI you want to build in detail... e.g. A pricing section with 3 tiers, dark theme, glowing borders on the pro tier."
+                            className="bg-zinc-950 border-white/10 text-white focus-visible:ring-primary/50 h-32 resize-none"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormDescription className="text-zinc-500">
+                          Provide context or instructions for the AI.
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </CardContent>
+
                 <CardFooter className="p-6 sm:p-8 border-t border-white/10 bg-zinc-950/30 flex justify-end gap-4 rounded-b-xl">
                   <Button variant="ghost" type="button" asChild className="text-zinc-400 hover:text-white">
                     <Link href="/dashboard">Cancel</Link>
                   </Button>
-                  <Button 
-                    type="submit" 
-                    className="bg-primary hover:bg-primary/90 text-white px-8" 
-                    disabled={isGenerating || createProject.isPending}
+                  <Button
+                    type="submit"
+                    className="bg-primary hover:bg-primary/90 text-white px-8"
+                    disabled={isSubmitting || createProject.isPending}
                   >
-                    {isGenerating ? (
+                    {isSubmitting ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         Creating...

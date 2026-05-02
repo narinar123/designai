@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@clerk/react";
 import { Button } from "@/components/ui/button";
@@ -15,10 +14,11 @@ const plans = [
       "3 projects per month",
       "React & HTML export",
       "Standard AI model",
-      "Community support"
+      "Community support",
     ],
-    buttonText: "Get Started",
-    popular: false
+    buttonText: "Get Started Free",
+    buttonHref: "/sign-up",
+    popular: false,
   },
   {
     name: "Pro",
@@ -30,10 +30,11 @@ const plans = [
       "All frameworks (Next.js, Vue)",
       "GPT-5.2 Codex model",
       "Priority email support",
-      "Private projects"
+      "Private projects",
     ],
     buttonText: "Upgrade to Pro",
-    popular: true
+    buttonHref: "/sign-up",
+    popular: true,
   },
   {
     name: "Team",
@@ -46,16 +47,17 @@ const plans = [
       "Shared team workspace",
       "Custom components library",
       "SSO & advanced security",
-      "Dedicated account manager"
+      "Dedicated account manager",
     ],
     buttonText: "Contact Sales",
-    popular: false
-  }
+    buttonHref: "mailto:sales@designai.app",
+    popular: false,
+  },
 ];
 
 export default function Pricing() {
   const { isSignedIn } = useAuth();
-  
+
   return (
     <div className="min-h-screen bg-[#0a0a0f] flex flex-col">
       <header className="h-16 flex items-center px-6 border-b border-white/10 shrink-0 bg-zinc-950/50 backdrop-blur-md">
@@ -84,10 +86,10 @@ export default function Pricing() {
 
           <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             {plans.map((plan) => (
-              <Card 
-                key={plan.name} 
+              <Card
+                key={plan.name}
                 className={`relative flex flex-col bg-zinc-900/50 border-white/10 overflow-hidden ${
-                  plan.popular ? 'border-primary/50 shadow-lg shadow-primary/10' : ''
+                  plan.popular ? "border-primary/50 shadow-lg shadow-primary/10" : ""
                 }`}
               >
                 {plan.popular && (
@@ -110,26 +112,46 @@ export default function Pricing() {
                   <ul className="space-y-3">
                     {plan.features.map((feature) => (
                       <li key={feature} className="flex items-start text-zinc-300">
-                        <Check className="h-5 w-5 text-primary mr-3 shrink-0" />
+                        <Check className="h-5 w-5 text-primary mr-3 shrink-0 mt-0.5" />
                         <span>{feature}</span>
                       </li>
                     ))}
                   </ul>
                 </CardContent>
                 <CardFooter>
-                  <Button 
-                    className={`w-full ${
-                      plan.popular 
-                        ? 'bg-primary hover:bg-primary/90 text-white' 
-                        : 'bg-zinc-800 hover:bg-zinc-700 text-white'
-                    }`}
-                  >
-                    {plan.buttonText}
-                  </Button>
+                  {plan.buttonHref.startsWith("mailto:") ? (
+                    <a
+                      href={plan.buttonHref}
+                      className={`w-full inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 py-2 transition-colors ${
+                        plan.popular
+                          ? "bg-primary hover:bg-primary/90 text-white"
+                          : "bg-zinc-800 hover:bg-zinc-700 text-white"
+                      }`}
+                    >
+                      {plan.buttonText}
+                    </a>
+                  ) : (
+                    <Button
+                      asChild
+                      className={`w-full ${
+                        plan.popular
+                          ? "bg-primary hover:bg-primary/90 text-white"
+                          : "bg-zinc-800 hover:bg-zinc-700 text-white"
+                      }`}
+                    >
+                      <Link href={isSignedIn ? "/dashboard" : plan.buttonHref}>
+                        {isSignedIn && plan.name === "Free" ? "Go to Dashboard" : plan.buttonText}
+                      </Link>
+                    </Button>
+                  )}
                 </CardFooter>
               </Card>
             ))}
           </div>
+
+          <p className="text-center text-sm text-zinc-500 mt-12">
+            All plans include a 14-day free trial. No credit card required to start.
+          </p>
         </div>
       </main>
     </div>
